@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz de Suturas</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --ok: #166534;
+      --bad: #991b1b;
+      --accent: #1d4ed8;
+      --border: #d1d5db;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #111827;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --ok: #86efac;
+        --bad: #fca5a5;
+        --accent: #60a5fa;
+        --border: #374151;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      color: var(--accent);
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .question-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .question-title {
+      margin: 0 0 10px;
+      font-weight: 700;
+    }
+    .question-stem {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .question-image {
+      width: 100%;
+      max-height: 340px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      margin-bottom: 12px;
+    }
+    .image-error {
+      color: var(--bad);
+      font-size: 14px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .options {
+      display: grid;
+      gap: 8px;
+    }
+    .option {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .option.correct {
+      border-color: var(--ok);
+      background: color-mix(in srgb, var(--ok) 12%, transparent);
+    }
+    .option.wrong {
+      border-color: var(--bad);
+      background: color-mix(in srgb, var(--bad) 12%, transparent);
+    }
+    .option.disabled {
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .feedback {
+      margin-top: 10px;
+      font-weight: 700;
+    }
+    .feedback.correct { color: var(--ok); }
+    .feedback.wrong { color: var(--bad); }
+    .actions {
+      position: sticky;
+      bottom: 0;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button.action {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 15px;
+      cursor: pointer;
+      color: #fff;
+    }
+    #prevBtn { background: #7c3aed; }
+    #nextBtn { background: #059669; }
+    #resetBtn { background: #6b7280; }
+    #result {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .answer-key {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Quiz de Suturas</h1>
+    <p class="subtitle">Escolha a seção: identificação por imagem ou funções das suturas.</p>
+
+    <div class="tabs">
+      <button id="tabImages" class="tab-btn active" type="button">Identificação (Imagens)</button>
+      <button id="tabFunctions" class="tab-btn" type="button">Funções das Suturas</button>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div class="actions">
+      <button id="prevBtn" class="action" type="button">Anterior</button>
+      <button id="nextBtn" class="action" type="button">Próxima</button>
+      <button id="resetBtn" class="action" type="button">Reiniciar seção</button>
+    </div>
+    <div id="result"></div>
+    <div id="answerKey" class="answer-key"></div>
+  </div>
+
+  <script>
+        const imageQuestions = [
+      { image: "simples sepadado.jpg", title: "Pergunta 01", options: ["Wolff", "Simples Separado", "Donatti", "Mayo"], correct: 1 },
+      { image: "wolff.jpg", title: "Pergunta 02", options: ["Simples Separado", "Wolff", "Sultan", "Donatti"], correct: 1 },
+      { image: "Sultan (ou em _X_).jpg", title: "Pergunta 03", options: ["Donatti (Ponto em \"U\" vertical)", "Mayo (Sutura Jaquetão)", "Sultan (ou Em \"X\")", "Wolff (Ponto em \"U\" horizontal)"], correct: 2 },
+      { image: "Donatti.jpg", title: "Pergunta 04", options: ["Lembert", "Donatti", "Wolff", "Cushing"], correct: 1 },
+      { image: "Mayo.jpg", title: "Pergunta 05", options: ["Halsted (Lembert Duplo)", "Reverdin (Sutura Ford)", "Mayo (ou \"Jaquetão\")", "Bolsa de Tabaco (Bolsa de Fumo)"], correct: 2 },
+      { image: "Simples Contínua (ou Chuleio).jpg", title: "Pergunta 06", options: ["Reverdin (Sutura Ford)", "Simples Contínua (ou \"Chuleio\")", "Schimieden (Sutura de Coaptação)", "Cushing (Sutura Invaginante)"], correct: 1 },
+      { image: "Reverdin.jpg", title: "Pergunta 07", options: ["Simples Contínua (Chuleio)", "Reverdin (ou \"Ford\")", "Colchoeiro (Sutura de Auriculoplastia)", "Lembert Contínuo (Sutura de Serosa)"], correct: 1 },
+      { image: "Colchoeiro.jpg", title: "Pergunta 08", options: ["Colchoeiro", "Schimieden", "Donatti", "Cushing"], correct: 0 },
+      { image: "Schimieden.jpg", title: "Pergunta 09", options: ["Schimieden", "Cushing", "Reverdin", "Lembert Contínuo"], correct: 0 },
+      { image: "Bolsa De Tabaco.jpg", title: "Pergunta 10", options: ["Mayo (Sutura Jaquetão)", "Halsted (Lembert Duplo)", "Bolsa de Tabaco (ou \"Bolsa de Fumo\")", "Lembert Separado (Ponto Perpendicular)"], correct: 2 },
+      { image: "Lembert.jpg", title: "Pergunta 11", options: ["Cushing", "Lembert Separado", "Halsted", "Schimieden"], correct: 1 },
+      { image: "Halsted.jpg", title: "Pergunta 12", options: ["Lembert Separado", "Halsted", "Donatti", "Mayo"], correct: 1 },
+      { image: "Lembert Continuo.jpg", title: "Pergunta 13", options: ["Lembert Contínuo", "Cushing", "Reverdin", "Schimieden"], correct: 0 },
+      { image: "Cushing.jpg", title: "Pergunta 14", options: ["Cushing", "Lembert Contínuo", "Reverdin", "Schimieden"], correct: 0 }
+    ];
+    const functionQuestions = [
+      { title: "Pergunta 01", stem: "Função: Emprego cosmopolita em veterinária, sendo a principal escolha para a síntese de pele, fáscias e músculos.", options: ["Wolff", "Simples Separado", "Donatti", "Mayo"], correct: 1 },
+      { title: "Pergunta 02", stem: "Função: Utilizada para o fechamento de pequenos ferimentos ou como sutura perdida no fechamento da parede abdominal.", options: ["Donatti (Ponto em \"U\" vertical)", "Mayo (Sutura Jaquetão)", "Sultan (Ponto em \"X\")", "Wolff (Ponto em \"U\" horizontal)"], correct: 2 },
+      { title: "Pergunta 03", stem: "Função: Indicada para suturas cuticulares em áreas sujeitas a edema ou quando se espera aumento da pressão interna da cavidade abdominal, como no timpanismo.", options: ["Lembert", "Donatti", "Wolff", "Cushing"], correct: 1 },
+      { title: "Pergunta 04", stem: "Função: Promove a superposição lateral das bordas para criar uma larga faixa de aderência, sendo a técnica padrão para o fechamento de anéis herniários.", options: ["Halsted (Lembert Duplo)", "Reverdin (Sutura Ford)", "Mayo (Sutura Jaquetão)", "Bolsa de Tabaco (Bolsa de Fumo)"], correct: 2 },
+      { title: "Pergunta 05", stem: "Função: Utilizada para distribuir melhor as tensões ao longo da linha de sutura, sendo superior em segurança à simples contínua por possuir pontos ancorados.", options: ["Simples Contínua (Chuleio)", "Reverdin (ou \"Ford\")", "Colchoeiro (Sutura de Auriculoplastia)", "Lembert Contínuo (Sutura Perpendicular)"], correct: 1 },
+      { title: "Pergunta 06", stem: "Função: Indicada especificamente para promover a aproximação de bordas sem que o fio interfira na linha de cicatrização, com ótima aplicação em auriculoplastias de cães.", options: ["Colchoeiro", "Schimieden", "Donatti", "Cushing"], correct: 0 },
+      { title: "Pergunta 07", stem: "Função: Empregada como sutura inicial em órgãos ocos, como na histerorrafia, para garantir a coaptação antes da aplicação de uma sutura invaginante.", options: ["Cushing", "Reverdin", "Schimieden", "Lembert"], correct: 2 },
+      { title: "Pergunta 08", stem: "Função: Utilizada para anastomoses no trato digestório, fixação de cânulas/sondas e fechamento de ferimentos circulares.", options: ["Mayo (Sutura Jaquetão)", "Halsted (Lembert Duplo)", "Bolsa de Tabaco (ou \"Bolsa de Fumo\")", "Lembert Separado (Ponto Perpendicular)"], correct: 2 },
+      { title: "Pergunta 09", stem: "Função: Padrão de invaginação por pontos separados que promove ampla segurança e contato serosa-serosa em órgãos ocos.", options: ["Cushing (Sutura Paralela)", "Lembert Separado (Ponto Perpendicular)", "Halsted (Lembert Duplo)", "Schimieden (Sutura de Coaptação)"], correct: 1 },
+      { title: "Pergunta 10", stem: "Função: É a técnica invaginante mais utilizada em histerorrafias, gastrorrafias e cistorrafias devido à sua rapidez de execução.", options: ["Cushing", "Lembert", "Reverdin", "Schimieden"], correct: 0 }
+    ];
+
+    const letters = ["A", "B", "C", "D"];
+    const quizEl = document.getElementById("quiz");
+    const resultEl = document.getElementById("result");
+    const answerKeyEl = document.getElementById("answerKey");
+    const resetBtn = document.getElementById("resetBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const tabImages = document.getElementById("tabImages");
+    const tabFunctions = document.getElementById("tabFunctions");
+
+    let mode = "images";
+    let currentIndex = 0;
+    let quizQuestions = [];
+    let userAnswers = [];
+    let isLocked = false;
+
+    function shuffleArray(items) {
+      const arr = [...items];
+      for (let i = arr.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function initQuizOrder() {
+      const source = mode === "images" ? imageQuestions : functionQuestions;
+      quizQuestions = shuffleArray(source);
+      userAnswers = new Array(quizQuestions.length).fill(null);
+      currentIndex = 0;
+      isLocked = false;
+      resultEl.textContent = "";
+      answerKeyEl.textContent = "";
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      tabImages.classList.toggle("active", mode === "images");
+      tabFunctions.classList.toggle("active", mode === "functions");
+      initQuizOrder();
+      renderQuiz();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderQuiz() {
+      quizEl.innerHTML = "";
+      const q = quizQuestions[currentIndex];
+      const card = document.createElement("section");
+      card.className = "question-card";
+
+      const title = document.createElement("h2");
+      title.className = "question-title";
+      title.textContent = `${currentIndex + 1}/${quizQuestions.length}`;
+      card.appendChild(title);
+
+      if (mode === "functions") {
+        const stem = document.createElement("p");
+        stem.className = "question-stem";
+        stem.textContent = q.stem;
+        card.appendChild(stem);
+      } else {
+        const img = document.createElement("img");
+        img.className = "question-image";
+        img.src = q.image;
+        img.alt = `${q.title} - imagem de sutura`;
+        img.loading = "lazy";
+        card.appendChild(img);
+
+        const imgError = document.createElement("div");
+        imgError.className = "image-error";
+        imgError.textContent = `Imagem não encontrada: ${q.image}`;
+        card.appendChild(imgError);
+        img.addEventListener("error", () => { imgError.style.display = "block"; });
+      }
+
+      const optionsWrap = document.createElement("div");
+      optionsWrap.className = "options";
+      const feedback = document.createElement("div");
+      feedback.className = "feedback";
+
+      q.options.forEach((text, optionIdx) => {
+        const label = document.createElement("label");
+        label.className = "option";
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = `question-${currentIndex}`;
+        input.value = String(optionIdx);
+        input.checked = userAnswers[currentIndex] === optionIdx;
+        input.addEventListener("change", () => {
+          if (isLocked) return;
+          userAnswers[currentIndex] = optionIdx;
+          handleImmediateAnswer(optionIdx, q.correct, optionsWrap, feedback);
+        });
+
+        const span = document.createElement("span");
+        span.textContent = ` ${letters[optionIdx]}) ${text}`;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        optionsWrap.appendChild(label);
+      });
+
+      card.appendChild(optionsWrap);
+      card.appendChild(feedback);
+      quizEl.appendChild(card);
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === quizQuestions.length - 1;
+    }
+
+    function handleImmediateAnswer(selectedIdx, correctIdx, optionsWrap, feedbackEl) {
+      isLocked = true;
+      const labels = Array.from(optionsWrap.querySelectorAll(".option"));
+      labels.forEach((label, idx) => {
+        label.classList.add("disabled");
+        if (idx === correctIdx) label.classList.add("correct");
+      });
+
+      if (selectedIdx === correctIdx) {
+        feedbackEl.className = "feedback correct";
+        feedbackEl.textContent = "Correto! Avançando...";
+      } else {
+        labels[selectedIdx].classList.add("wrong");
+        feedbackEl.className = "feedback wrong";
+        feedbackEl.textContent = "Errado! Avançando...";
+      }
+
+      setTimeout(() => {
+        if (currentIndex < quizQuestions.length - 1) {
+          currentIndex += 1;
+          isLocked = false;
+          renderQuiz();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          isLocked = false;
+          gradeQuiz();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }, 1500);
+    }
+
+    function gradeQuiz() {
+      let score = 0;
+      const reviewRows = [];
+      quizQuestions.forEach((q, idx) => {
+        const selected = userAnswers[idx];
+        if (selected === q.correct) score += 1;
+        reviewRows.push(`<div><strong>Item ${idx + 1}</strong>: marcada ${selected === null ? "nenhuma" : letters[selected]} | correta ${letters[q.correct]}</div>`);
+      });
+      resultEl.textContent = `Resultado (${mode === "images" ? "Identificação" : "Funções"}): ${score} de ${quizQuestions.length} acertos.`;
+      answerKeyEl.innerHTML = reviewRows.join("");
+    }
+
+    function resetQuiz() {
+      initQuizOrder();
+      renderQuiz();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (isLocked) return;
+      if (currentIndex < quizQuestions.length - 1) {
+        currentIndex += 1;
+        renderQuiz();
+      }
+    });
+    prevBtn.addEventListener("click", () => {
+      if (isLocked) return;
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        renderQuiz();
+      }
+    });
+    resetBtn.addEventListener("click", resetQuiz);
+    tabImages.addEventListener("click", () => setMode("images"));
+    tabFunctions.addEventListener("click", () => setMode("functions"));
+
+    setMode("images");
+  </script>
+</body>
+</html>
+
+
+
+
+
